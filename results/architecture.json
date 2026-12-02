@@ -1,0 +1,888 @@
+{
+  "ultralytics": "8.4.215",
+  "torch": "2.9.1+cu128",
+  "transfer_names": {
+    "0": "forklift",
+    "1": "person"
+  },
+  "pretrained": {
+    "input": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "classes": 80,
+    "end_to_end": true,
+    "reg_max": 1,
+    "top_level_blocks": 24,
+    "all_modules_including_root": 454,
+    "leaf_modules": 260,
+    "conv2d": 126,
+    "parameters": 2572280,
+    "trainable_parameters": 2572280,
+    "gflops": 2.60627744,
+    "criterion": "E2ELoss",
+    "loss_names": [
+      "box_loss",
+      "cls_loss",
+      "l1_loss"
+    ],
+    "training_output": {
+      "one2many": {
+        "boxes": [
+          1,
+          4,
+          3549
+        ],
+        "scores": [
+          1,
+          80,
+          3549
+        ],
+        "feats": [
+          [
+            1,
+            64,
+            52,
+            52
+          ],
+          [
+            1,
+            128,
+            26,
+            26
+          ],
+          [
+            1,
+            256,
+            13,
+            13
+          ]
+        ]
+      },
+      "one2one": {
+        "boxes": [
+          1,
+          4,
+          3549
+        ],
+        "scores": [
+          1,
+          80,
+          3549
+        ],
+        "feats": [
+          [
+            1,
+            64,
+            52,
+            52
+          ],
+          [
+            1,
+            128,
+            26,
+            26
+          ],
+          [
+            1,
+            256,
+            13,
+            13
+          ]
+        ]
+      }
+    },
+    "inference_output": [
+      [
+        1,
+        300,
+        6
+      ],
+      {
+        "one2many": {
+          "boxes": [
+            1,
+            4,
+            3549
+          ],
+          "scores": [
+            1,
+            80,
+            3549
+          ],
+          "feats": [
+            [
+              1,
+              64,
+              52,
+              52
+            ],
+            [
+              1,
+              128,
+              26,
+              26
+            ],
+            [
+              1,
+              256,
+              13,
+              13
+            ]
+          ]
+        },
+        "one2one": {
+          "boxes": [
+            1,
+            4,
+            3549
+          ],
+          "scores": [
+            1,
+            80,
+            3549
+          ],
+          "feats": [
+            [
+              1,
+              64,
+              52,
+              52
+            ],
+            [
+              1,
+              128,
+              26,
+              26
+            ],
+            [
+              1,
+              256,
+              13,
+              13
+            ]
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "index": 0,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          16,
+          208,
+          208
+        ]
+      },
+      {
+        "index": 1,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          32,
+          104,
+          104
+        ]
+      },
+      {
+        "index": 2,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          64,
+          104,
+          104
+        ]
+      },
+      {
+        "index": 3,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          64,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 4,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 5,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 6,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 7,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 8,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 9,
+        "from": -1,
+        "type": "SPPF",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 10,
+        "from": -1,
+        "type": "C2PSA",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 11,
+        "from": -1,
+        "type": "Upsample",
+        "feature_shape": [
+          1,
+          256,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 12,
+        "from": [
+          -1,
+          6
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          384,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 13,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 14,
+        "from": -1,
+        "type": "Upsample",
+        "feature_shape": [
+          1,
+          128,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 15,
+        "from": [
+          -1,
+          4
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          256,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 16,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          64,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 17,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          64,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 18,
+        "from": [
+          -1,
+          13
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          192,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 19,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 20,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          128,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 21,
+        "from": [
+          -1,
+          10
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          384,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 22,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 23,
+        "from": [
+          16,
+          19,
+          22
+        ],
+        "type": "Detect",
+        "feature_shape": null
+      }
+    ]
+  },
+  "transfer": {
+    "input": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "classes": 2,
+    "end_to_end": true,
+    "reg_max": 1,
+    "top_level_blocks": 24,
+    "all_modules_including_root": 455,
+    "leaf_modules": 261,
+    "conv2d": 126,
+    "parameters": 2534372,
+    "trainable_parameters": 2534372,
+    "gflops": 2.5176944,
+    "criterion": "E2ELoss",
+    "loss_names": [
+      "box_loss",
+      "cls_loss",
+      "l1_loss"
+    ],
+    "training_output": {
+      "one2many": {
+        "boxes": [
+          1,
+          4,
+          3549
+        ],
+        "scores": [
+          1,
+          2,
+          3549
+        ],
+        "feats": [
+          [
+            1,
+            64,
+            52,
+            52
+          ],
+          [
+            1,
+            128,
+            26,
+            26
+          ],
+          [
+            1,
+            256,
+            13,
+            13
+          ]
+        ]
+      },
+      "one2one": {
+        "boxes": [
+          1,
+          4,
+          3549
+        ],
+        "scores": [
+          1,
+          2,
+          3549
+        ],
+        "feats": [
+          [
+            1,
+            64,
+            52,
+            52
+          ],
+          [
+            1,
+            128,
+            26,
+            26
+          ],
+          [
+            1,
+            256,
+            13,
+            13
+          ]
+        ]
+      }
+    },
+    "inference_output": [
+      [
+        1,
+        300,
+        6
+      ],
+      {
+        "one2many": {
+          "boxes": [
+            1,
+            4,
+            3549
+          ],
+          "scores": [
+            1,
+            2,
+            3549
+          ],
+          "feats": [
+            [
+              1,
+              64,
+              52,
+              52
+            ],
+            [
+              1,
+              128,
+              26,
+              26
+            ],
+            [
+              1,
+              256,
+              13,
+              13
+            ]
+          ]
+        },
+        "one2one": {
+          "boxes": [
+            1,
+            4,
+            3549
+          ],
+          "scores": [
+            1,
+            2,
+            3549
+          ],
+          "feats": [
+            [
+              1,
+              64,
+              52,
+              52
+            ],
+            [
+              1,
+              128,
+              26,
+              26
+            ],
+            [
+              1,
+              256,
+              13,
+              13
+            ]
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "index": 0,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          16,
+          208,
+          208
+        ]
+      },
+      {
+        "index": 1,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          32,
+          104,
+          104
+        ]
+      },
+      {
+        "index": 2,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          64,
+          104,
+          104
+        ]
+      },
+      {
+        "index": 3,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          64,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 4,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 5,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 6,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 7,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 8,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 9,
+        "from": -1,
+        "type": "SPPF",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 10,
+        "from": -1,
+        "type": "C2PSA",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 11,
+        "from": -1,
+        "type": "Upsample",
+        "feature_shape": [
+          1,
+          256,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 12,
+        "from": [
+          -1,
+          6
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          384,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 13,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 14,
+        "from": -1,
+        "type": "Upsample",
+        "feature_shape": [
+          1,
+          128,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 15,
+        "from": [
+          -1,
+          4
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          256,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 16,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          64,
+          52,
+          52
+        ]
+      },
+      {
+        "index": 17,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          64,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 18,
+        "from": [
+          -1,
+          13
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          192,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 19,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          128,
+          26,
+          26
+        ]
+      },
+      {
+        "index": 20,
+        "from": -1,
+        "type": "Conv",
+        "feature_shape": [
+          1,
+          128,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 21,
+        "from": [
+          -1,
+          10
+        ],
+        "type": "Concat",
+        "feature_shape": [
+          1,
+          384,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 22,
+        "from": -1,
+        "type": "C3k2",
+        "feature_shape": [
+          1,
+          256,
+          13,
+          13
+        ]
+      },
+      {
+        "index": 23,
+        "from": [
+          16,
+          19,
+          22
+        ],
+        "type": "Detect",
+        "feature_shape": null
+      }
+    ]
+  }
+}
