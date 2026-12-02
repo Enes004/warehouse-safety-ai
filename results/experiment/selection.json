@@ -1,0 +1,16 @@
+{
+  "criterion": "Validation mAP50-95 of best.pt; ties select A",
+  "experiment": "B",
+  "checkpoint": "B/weights/best.pt",
+  "data": "/home/enes/Documents/warehouse-safety-ai/results/audit_curated/dataset.yaml",
+  "imgsz": 416,
+  "batch": 8,
+  "device": "cpu",
+  "threads": 6,
+  "fixture_only": false,
+  "dataset_sha256": "81436cb1b94469856f7053450ed71b9e77fe30c80ade3c5c09190e21a9d071a8",
+  "class_names": [
+    "forklift",
+    "person"
+  ]
+}

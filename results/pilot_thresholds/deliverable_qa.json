@@ -1,0 +1,30 @@
+{
+  "docs/Warehouse_Safety_Technical_Report_TR.pdf": {
+    "pages": 19,
+    "sha256": "e3e081cc34d3f5b322ed3124d43b61cbf2b9b93d9c2cce5dc86e824cfbca08b9"
+  },
+  "docs/Warehouse_Safety_Learning_Guide_TR.pdf": {
+    "pages": 25,
+    "sha256": "deeab68c60ecde9b49815f3ff4c1a046f9dc793dec2e90bb4ffb08982c1d963e"
+  },
+  "docs/Warehouse_Safety_Presentation_TR.pdf": {
+    "pages": 10,
+    "sha256": "e6f05e1d53788e8586c6c15d1b62eb1986d03093f6c831924bb592eb7baa48fe"
+  },
+  "docs/Warehouse_Safety_Presentation_TR.pptx": {
+    "slides": 10,
+    "slides_with_notes": 10,
+    "sha256": "6847e0cb673d6220eb4a7dcb67fae6d775b27a346d123ef7229eeaacdb29261c"
+  },
+  "results/pilot_thresholds/demo/annotated.mp4": {
+    "display_states": {
+      "SAFE": 29,
+      "WARNING": 55
+    },
+    "fps": 12.0,
+    "sha256": "d8cef416eb11b6f96c12898d051022f0aed166ed7a6e87abbd7241f3cdb895d1"
+  },
+  "results/pilot_thresholds/demo/held_out.jpg": {
+    "sha256": "cecc505a35211e113cf3439a5de8b12d07f5f1f9eaf1fcfb665f438b1e51c93a"
+  }
+}

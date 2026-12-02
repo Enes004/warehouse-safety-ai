@@ -1,0 +1,20 @@
+{
+  "criterion": "Highest validation mAP50\u201395 across 6 runs; lexical tie-break.",
+  "experiment": "B1",
+  "checkpoint": "seed1/B1/weights/best.pt",
+  "data": "/home/enes/Documents/warehouse-safety-ai/results/audit_curated/dataset.yaml",
+  "imgsz": 416,
+  "batch": 8,
+  "device": "cpu",
+  "threads": 6,
+  "fixture_only": false,
+  "dataset_sha256": "81436cb1b94469856f7053450ed71b9e77fe30c80ade3c5c09190e21a9d071a8",
+  "class_names": [
+    "forklift",
+    "person"
+  ],
+  "selected_seed_count": 3,
+  "provisional": false,
+  "validation_map50_95": 0.5493358781872842,
+  "checkpoint_sha256": "13a1fb3f7cc36dfa814c4ed0aa3fccd1b1a091a6df8a8643f0cc414bab2cc1c7"
+}

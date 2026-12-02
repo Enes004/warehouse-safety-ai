@@ -1,0 +1,20 @@
+{
+  "A": {
+    "seconds": 1178.8790950060002,
+    "checkpoint": "A/weights/best.pt",
+    "checkpoint_sha256": "dccba039e596f7f0992e6e6b5dddbf078e9fcf20e1804b999925e0cfa3222701",
+    "validation_map50_95": 0.48657574791727043,
+    "optimizer": "SGD",
+    "epochs_run": 35,
+    "resumed_from_epoch": 5
+  },
+  "B": {
+    "seconds": 1094.5235148459997,
+    "checkpoint": "B/weights/best.pt",
+    "checkpoint_sha256": "ee34251e070e07d3bd47ba9663c7ae3835869b855f2da32d8095cdbdc7dff002",
+    "validation_map50_95": 0.5368961679867139,
+    "optimizer": "SGD",
+    "epochs_run": 35,
+    "resumed_from_epoch": null
+  }
+}

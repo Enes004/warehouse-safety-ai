@@ -1,0 +1,14 @@
+{
+    "programs": [
+
+    ],
+    "streams": [
+        {
+            "codec_name": "h264",
+            "width": 720,
+            "height": 540,
+            "avg_frame_rate": "12/1",
+            "nb_frames": "84"
+        }
+    ]
+}

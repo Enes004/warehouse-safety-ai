@@ -1,0 +1,25 @@
+{
+  "checkpoint_sha256": "ee34251e070e07d3bd47ba9663c7ae3835869b855f2da32d8095cdbdc7dff002",
+  "matching": "Class-aware descending confidence, one-to-one, IoU >= 0.50; confidence > threshold.",
+  "test_images": 42,
+  "selected": {
+    "threshold": 0.08,
+    "tp": 26,
+    "fp": 19,
+    "fn": 18,
+    "precision": 0.5777777777777777,
+    "recall": 0.5909090909090909,
+    "f1": 0.5842696629213483,
+    "f2": 0.5882352941176471
+  },
+  "original": {
+    "threshold": 0.25,
+    "tp": 25,
+    "fp": 7,
+    "fn": 19,
+    "precision": 0.78125,
+    "recall": 0.5681818181818182,
+    "f1": 0.6578947368421053,
+    "f2": 0.6009615384615384
+  }
+}

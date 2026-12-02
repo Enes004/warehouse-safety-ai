@@ -1,0 +1,30 @@
+{
+  "docs/Warehouse_Safety_Technical_Report_TR.pdf": {
+    "pages": 20,
+    "sha256": "89f1cbce3ff0bdf2432e7300d4ef81a45f5928e46af455dd21d1c37be6397470"
+  },
+  "docs/Warehouse_Safety_Learning_Guide_TR.pdf": {
+    "pages": 25,
+    "sha256": "345af805179add48a4d0c541c94868e0d546cff50fe92dfaab47f8691df65107"
+  },
+  "docs/Warehouse_Safety_Presentation_TR.pdf": {
+    "pages": 10,
+    "sha256": "31f3a00fef7d4054ac31e6f7fbefe7297f5403780ed3a7c4bc41e053715585d6"
+  },
+  "docs/Warehouse_Safety_Presentation_TR.pptx": {
+    "slides": 10,
+    "slides_with_notes": 10,
+    "sha256": "2b7a2637b3fa2d240e1232df5d3b795213603802d26bd8d33eae0bb038332c80"
+  },
+  "results/three_seed/demo/annotated.mp4": {
+    "display_states": {
+      "SAFE": 29,
+      "WARNING": 55
+    },
+    "fps": 12.0,
+    "sha256": "d87a767b1c2c8a7648334b8771cfd417dbeb7395514d4c7f739b90b3ed935cea"
+  },
+  "results/three_seed/demo/held_out.jpg": {
+    "sha256": "a56d1fe958174fe05c0cbb314eddf6611d519f7c37647c57ae6621559a50dec3"
+  }
+}
