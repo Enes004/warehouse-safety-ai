@@ -1,0 +1,36 @@
+{
+  "splits": {
+    "train": {
+      "images": 294,
+      "label_files": 294,
+      "annotations": {
+        "forklift": 318,
+        "person": 295
+      },
+      "empty_labels": 1
+    },
+    "val": {
+      "images": 83,
+      "label_files": 83,
+      "annotations": {
+        "forklift": 95,
+        "person": 74
+      },
+      "empty_labels": 0
+    },
+    "test": {
+      "images": 42,
+      "label_files": 42,
+      "annotations": {
+        "forklift": 43,
+        "person": 44
+      },
+      "empty_labels": 0
+    }
+  },
+  "sha256": "81436cb1b94469856f7053450ed71b9e77fe30c80ade3c5c09190e21a9d071a8",
+  "errors": [],
+  "pixel_duplicates": [],
+  "cross_split_phash_candidates": [],
+  "reviewed": true
+}
