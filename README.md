@@ -1,12 +1,22 @@
 # Warehouse Safety AI
 
-An undergraduate deep learning project for detecting people and forklifts in fixed-camera footage. YOLO26n predicts boxes and class confidence. OpenCV displays WARNING when a detected person's bounding-box bottom center lies inside or on a camera-specific danger zone. The overlay shows both classes, their confidence values and per-frame counts, and inference FPS.
+An undergraduate deep learning term project (**İstanbul Medeniyet Üniversitesi · Department of Computer Engineering · Deep Learning Course**) for detecting people and forklifts in fixed-camera footage. YOLO26n predicts boxes and class confidence. OpenCV displays WARNING when a detected person's bounding-box bottom center lies inside or on a camera-specific danger zone. The overlay shows both classes, their confidence values and per-frame counts, and inference FPS.
+
+**Project Team**
+- **Sümeyye Aslan (26120205088):**
+  - Dataset ve Preprocessing
+  - YOLO26n Model Mimarisi
+  - Transfer Learning ve Eğitim
+- **Enes Satıcı (24120205022):**
+  - Augmentation ve Deney Analizi
+  - Performans Değerlendirmesi
+  - Danger Zone Algoritması ve Demo
 
 **Research prototype.** Missed detections and localization errors can cause a false SAFE indication. The application has no safety certification.
 
 ## Environment
 
-From the repository root, use Python 3.10 or newer. The document and video build also needs DejaVu Sans, LibreOffice, Poppler and FFmpeg.
+From the repository root, use Python 3.10 or newer. Rebuilding the PDFs and slides requires DejaVu Sans (bundled with Matplotlib), ReportLab, `python-pptx`, PyMuPDF (or Poppler `pdfinfo`/`pdftotext`), and LibreOffice or Microsoft PowerPoint for PPTX-to-PDF export; rebuilding the demo clip requires FFmpeg.
 
 ```sh
 python3 -m venv .venv
@@ -83,11 +93,11 @@ bash scripts/render_demo.sh results/experiment/selection.json \
 
 ## Turkish submission material
 
-- [Technical report PDF](docs/Warehouse_Safety_Technical_Report_TR.pdf)
-- [Illustrated learning guide PDF](docs/Warehouse_Safety_Learning_Guide_TR.pdf)
+- [Technical report PDF](docs/Warehouse_Safety_Technical_Report_TR.pdf) (20 pages)
+- [Illustrated learning guide PDF](docs/Warehouse_Safety_Learning_Guide_TR.pdf) (25 pages, 48 defense Q&A and 10-slide rehearsal)
 - [Editable ten-slide PowerPoint with speaker notes](docs/Warehouse_Safety_Presentation_TR.pptx)
-- [Presentation PDF](docs/Warehouse_Safety_Presentation_TR.pdf)
+- [Presentation PDF](docs/Warehouse_Safety_Presentation_TR.pdf) (10 slides)
 
-Editable sources are `docs/Technical_Report_TR.txt`, `docs/Learning_Guide_TR.txt`, and `docs/Presentation_TR.json`. `python -m scripts.build_documents` regenerates the documents from measured JSON results. Its `--pilot` option uses seed-42 data and labels it accordingly. `python -m scripts.verify_deliverables` verifies the document page counts, Turkish extraction, notes and rendered video. AI assisted implementation, verification and document drafting. Confirm the student information and individual responsibilities in the editable sources.
+Editable sources are [docs/Technical_Report_TR.txt](docs/Technical_Report_TR.txt), [docs/Learning_Guide_TR.txt](docs/Learning_Guide_TR.txt), and [docs/Presentation_TR.json](docs/Presentation_TR.json). Explanatory diagrams are generated into `docs/figures/` via `python -m scripts.document_figures`. `python -m scripts.build_documents` regenerates the PDFs and slides directly from the measured JSON results under `results/` without retraining or altering experiment artifacts (its `--pilot` option builds the seed-42 pilot edition). `python -m scripts.verify_deliverables` verifies page counts, Turkish glyph extraction, unclipped word bounding boxes, student identity fields, speaker notes ($\ge 80$ chars per slide), and the rendered 84-frame demo video, writing the QA manifest to [docs/deliverable_qa.json](docs/deliverable_qa.json). AI assisted implementation, verification and document drafting.
 
-[PROGRESS.md](PROGRESS.md) records verified milestones. [docs/LICENSING.md](docs/LICENSING.md) lists data, model and media attribution. [FINAL_GIT_COMMANDS.md](FINAL_GIT_COMMANDS.md) gives nine proposed local commits for manual review and execution.
+[PROGRESS.md](PROGRESS.md) records verified milestones. [docs/LICENSING.md](docs/LICENSING.md) lists data (CC BY 4.0), model (Ultralytics AGPL-3.0) and demo media (U.S. Army public domain) attribution.

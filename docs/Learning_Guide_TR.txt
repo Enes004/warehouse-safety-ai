@@ -1,0 +1,265 @@
+=== PAGE ===
+H1: Warehouse Safety AI çalışma rehberi
+P: İstanbul Medeniyet Üniversitesi Bilgisayar Mühendisliği Bölümü Derin Öğrenme Dersi dönem projesi için resimli teknik çalışma, sözlü savunma ve sunum prova rehberi.
+H2: Öğrenci Bilgileri
+P: Sümeyye Aslan - Öğrenci No: 26120205088
+P: Enes Satıcı - Öğrenci No: 24120205022
+H2: Görev Dağılımı
+P_BOLD: Sümeyye Aslan:
+LI: Dataset ve Preprocessing
+LI: YOLO26n Model Mimarisi
+LI: Transfer Learning ve Eğitim
+P_BOLD: Enes Satıcı:
+LI: Augmentation ve Deney Analizi
+LI: Performans Değerlendirmesi
+LI: Danger Zone Algoritması ve Demo
+H2: Öğrenme sırası
+P: Önce bilgisayar mühendisliği lisans öğrencisi düzeyinde sistemin girdisini ve çıktısını tek bir net cümlede anlat. Ardından örnek bir görüntünün etiketten özellik haritalarına (feature maps), oradan sınırlayıcı kutuya ve tehlike poligonu uyarısına gidişini izle. Son aşamada 3-seed deney tablosunu, F₂ eşik grafiğini ve bir FN/FP hata örneğini savun.
+IMG: docs/figures/pipeline_flow.png | w=491 | cap=Katmanları ayır: veri hazırlığı eğitimden önce, poligon geometri hesabı ise model çıkarımı sonrasında çalışır.
+P: {{EDITION_NOTE}}
+P: {{EDITION_SUMMARY}}
+
+=== PAGE ===
+H1: Bir görüntünün yolculuğu
+P: Görüntü dosyası veya video karesi → OpenCV BGR dizisi [H, W, 3] → Ultralytics letterbox ön işleme → [B, 3, 416, 416] → Backbone ve PAN-FPN Neck → çift dallı Detect başı (one-to-one çıkarım) → [B, 300, 6] aday tensörü → sınıfa özel confidence filtresi → orijinal görüntü koordinatlarına geri eşleme → person alt-orta nokta hesabı → danger zone poligon testi → görsel overlay.
+P: OpenCV W ve H boyutlarını video veya görüntüden okur. Tahminleyici renk sırasını RGB’ye çevirir, letterbox ile en-boy oranını koruyarak kenarları doldurur, kanal sırasını NCHW yapar ve piksel değerlerini [0, 1] aralığına böler. Örneğin 720 × 540 piksel video karesi 416 × 312 boyutuna ölçeklenir, üst ve alta 52’şer piksel dolgu eklenir. Tahmin kutuları orijinal kareye dönerken dolgu çıkarılır ve ölçek katsayısına bölünür.
+H2: Sorumluluk sınırları
+P: YOLO26n yalnızca sınıf ve kutu tahmini üretir. OpenCV poligon testi ise tespit edilen kişinin yaklaşık zemin temas noktasını deterministik bir geometrik kurala dönüştürür. Forklift kutuları sahne bağlamı ve kare içi sayım içindir; alarmı tek başına tetiklemez. Nesne takibi (tracking) yapılmadığından sayımlar her karede bağımsız hesaplanır.
+IMG: results/three_seed/demo/frame.jpg | w=265 | cap=Gerçek demo video karesi (720×540). Kaynak: U.S. Army, Sgt. David Greeson [12]. 30,3 inference FPS yalnızca model.predict çağrısına aittir.
+
+=== PAGE ===
+H1: Veri kümesi ve YOLO etiketi
+TABLE: DATASET_SPLITS
+P: Her görüntüyle aynı dosya köküne (stem) sahip bir .txt etiket dosyası bulunur. Her satır “class_id x_center y_center width height” biçimindedir. İlk değer tamsayı sınıf kimliği (0 = forklift, 1 = person), diğer dört değer ise görüntü genişlik ve yüksekliğine bölünmüş [0, 1] aralığındaki kayan noktalı sayılardır. Kaynak COCO biçimi ise piksel cinsinden [x_min, y_min, width, height] kullanır.
+H2: Sayısal dönüşüm örneği
+P: Görüntü boyutu W = 200, H = 100 ve COCO person kutusu [20, 10, 60, 40] olsun. Kutu merkezi (20 + 60/2, 10 + 40/2) = (50, 30) olur. Normalize merkez (50/200, 30/100) = (0,25, 0,30) ve normalize boyut (60/200, 40/100) = (0,30, 0,40) olarak bulunur; YOLO satırı “1 0.25 0.3 0.3 0.4” şeklindedir. Geri dönüşümde x₁ = W(x_c − w_n/2) = 20 ve y₂ = H(y_c + h_n/2) = 50 elde edilir.
+IMG_PAIR: results/audit_curated/train_000.jpg | results/audit_curated/val_007.jpg | h=172 | cap=Mohamed Traore, Forklift Dataset v1 · CC BY 4.0. Train ve validation örneklerinde etiket kutuları çizilmiştir. [9, 11]
+P: Sınıf kutu sayıları dengeli görünse de (456 forklift, 413 person) kutu adedi tek başına zorluk düzeyini göstermez: kabin içi örtülme, küçük piksel alanı ve oturan operatör pozları person sınıfını belirgin biçimde zorlaştırır.
+
+=== PAGE ===
+H1: Train, validation, test ve leakage
+IMG: docs/figures/split_flow.png | w=430 | cap=Etiketli veriden ağırlık güncellemesine, validation seçimine ve tek seferlik test raporuna giden sızıntısız akış.
+P: Train kümesi (294 görüntü) gradyan hesabı ve ağırlık güncellemesi için kullanılır. Validation kümesi (83 görüntü) eğitim boyunca model kalitesini izler, en iyi ağırlığı (best.pt) seçer ve person güven eşiğini (0,12) belirler. Test kümesi (42 görüntü) ise önceden kilitlenmiş model ve eşik ile son başarımı raporlar; test sonuçları seçime geri beslenirse test kümesi dolaylı bir validation kümesine dönüşür.
+H2: Veri sızıntısı (leakage) örneği
+P: Aynı videonun ardışık iki karesi farklı bölümlere düşerse model arka planı ezberleyerek yapay yüksek test skoru üretebilir. Kaynak veri kümesinde kamera veya çekim grup kimliği bulunmadığından decode edilmiş piksel SHA-256 özeti ve 63-bit DCT pHash taraması uygulanmış; train ve validation arasına dağılmış 2 oyuncak forklift/figür fotoğrafı elenmiştir. Yayıncının 42 test görüntüsü bayt-aynı korunmuştur.
+H2: Yeniden üretilebilirlik kontrolü
+P: scripts/audit.py tüm bölümlerdeki görüntü ve etiket baytlarını sıralı bir SHA-256 manifest özetine (81436cb1...) bağlar. Hem eğitim hem değerlendirme betikleri başlamadan önce bu özeti doğrulayarak veri değişikliği riskini kapatır.
+
+=== PAGE ===
+H1: Transfer learning ve fine-tuning
+P: COCO ön-eğitimli YOLO26n ağırlığı (yolo26n.pt) genel kenar, doku ve nesne parçası filtreleriyle başlar. İnce ayar (fine-tuning) aşamasında model Forklift Dataset v1 üzerindeki 2 sınıflı hedefe uyarlanır. COCO’nun 80 sınıfı içinde person bulunduğu için insan temsilleri hızlı uyum sağlarken, COCO’da yer almayan forklift sınıfı yeni sınıflandırma başı satırıyla hedef veriden öğrenilir.
+CODE: model = YOLO(args.weights.resolve())
+if (model.model.yaml.get("scale") != "n" or len(model.names) != 80
+        or not model.model.yaml.get("end2end")):
+    raise ValueError("Expected 80-class end-to-end YOLO26n checkpoint")
+model.train(data=str(data), device=device, project=str(out), name=label,
+            augmentations=[], **common, **config[condition])
+H2: Hangi Ağırlık tüm koşullarda ortaktır?
+P: Başlangıç ağırlık dosyasının SHA-256 özeti altı koşunun tamamında aynıdır. Eşleştirilmiş her seed çiftinde (örneğin A1 ve B1) rastgele tohum sabit tutularak yeni baş katmanının başlangıç değerleri eşitlenir; sonraki adımlarda B kolunun mosaic ve stokastik dönüşümlerle farklı gradyan görmesi ölçülmek istenen deneysel müdahaledir.
+H2: Parametre ve freeze durumu
+P: Çıkarım için yüklenen modelde gradyanlar kapalı görünebilir; eğitim grafiği yeniden kurulduğunda katman dondurma (freeze) uygulanmadığı için toplam parametre sayısı ile eğitilebilir (trainable) parametre sayısı eşittir ve 2.534.372’dir (80 sınıflı COCO grafiğinde 2.572.280).
+
+=== PAGE ===
+H1: Kullanılan augmentation işlemleri
+P: A (OFF) koşulunda yalnızca deterministik boyutlandırma ve normalizasyon uygulanır. B (ON) koşulunda aşağıdaki beş stokastik dönüşüm etkinleştirilir; döndürme, kesme (shear), perspektif, dikey çevirme, mixup, cutmix ve Albumentations kapalıdır.
+H2: HSV renk sapması (jitter)
+P: Hue 0,015, saturation 0,7 ve value 0,4 katsayılarıyla renk tonu, doygunluk ve parlaklık rastgele değiştirilir. Kutu geometrisi değişmediğinden etiket koordinatları sabit kalır.
+H2: Öteleme (translation) ve ölçekleme (scale)
+P: Görüntü boyutunun ±0,1’i kadar öteleme (416 pikselde yaklaşık ±41,6 piksel) ve 0,5–1,5 aralığında ölçekleme afin dönüşüm matrisiyle hem görüntüye hem kutu köşelerine uygulanır. Tuval dışına taşan kutular kırpılır veya alan eşiğinin altına düşerse elenir.
+H2: Yatay çevirme (horizontal flip)
+P: 0,5 olasılıkla görüntüyü yatay eksende aynalar. Normalize merkez x_c → 1 − x_c dönüşümüne uğrar (örneğin 0,25 → 0,75); y_c, genişlik ve yükseklik değişmez.
+H2: Dörtlü Mosaic
+P: 1,0 olasılıkla dört eğitim görüntüsünü tek bir birleşik tuvalde harmanlar; farklı ölçek ve arka plan bağlamlarını aynı mini-batch karesinde birleştirir. close_mosaic = 0 seçildiği için 35 epoch boyunca aktif kalmıştır.
+
+=== PAGE ===
+H1: Convolution, feature maps ve fusion
+P: Standart 2B evrişim katmanı, her çıkış kanalında C_in giriş kanalı boyunca K × K komşuluğunu öğrenilebilir filtre ağırlıklarıyla toplar. Grup sayısı g olduğunda ağırlık sayısı K² · C_in · C_out / g (bias varsa + C_out), yaklaşık çarpma-toplama (MAC) sayısı ise H_out · W_out · K² · C_in · C_out / g olur. Depthwise evrişim g = C_in ile uzamsal filtreleme, 1 × 1 pointwise evrişim ise kanallar arası doğrusal karışım yapar.
+H2: İlk katman sayısal örneği
+P: Blok 0’daki 3 × 3 evrişim, 3 kanallı RGB girişi stride 2 ve padding 1 ile 16 kanala taşır: çıkış boyutu ⌊(416 + 2 − 3)/2⌋ + 1 = 208 olur. Çekirdek ağırlık adedi 3 × 3 × 3 × 16 = 432 ve tek görüntü için yaklaşık işlem sayısı 208 × 208 × 432 = 18.690.048 MAC’tir. Conv bloğu evrişim sonrasında BatchNorm ve SiLU(x) = x · σ(x) aktivasyonunu uygular.
+H2: Çok ölçekli özellik birleştirme (feature fusion)
+P: Backbone sonundaki blok 10 çıktısı [B, 256, 13, 13] boyutundadır. Blok 11 bunu yukarı örnekleyerek [B, 256, 26, 26] yapar ve blok 12’de omurgadaki blok 6 çıktısı [B, 128, 26, 26] ile kanal ekseninde birleştirerek (Concat) [B, 384, 26, 26] üretir. Blok 13 (C3k2) kanalı 128’e indirir; aynı işlem 52 × 52 ölçeğine taşınarak küçük nesne kenar detayları korunur.
+IMG: docs/figures/architecture_flow.png | w=390 | cap=P3 (52×52), P4 (26×26) ve P5 (13×13) farklı nesne boyutlarına duyarlı ızgara çözünürlükleridir.
+
+=== PAGE ===
+H1: Gerçek model blokları ve tensor akışı
+H2: Backbone (Blok 0–10)
+P: 0 Conv [B, 16, 208, 208] → 1 Conv [B, 32, 104, 104] → 2 C3k2 [B, 64, 104, 104] → 3 Conv [B, 64, 52, 52] → 4 C3k2 [B, 128, 52, 52] → 5 Conv [B, 128, 26, 26] → 6 C3k2 [B, 128, 26, 26] → 7 Conv [B, 256, 13, 13] → 8 C3k2 → 9 SPPF → 10 C2PSA [B, 256, 13, 13].
+P: C3k2 bloğu kanal bölme, darboğaz (bottleneck) evrişimleri ve birleştirme ile gradyan akışını korur. SPPF ardışık max-pooling katmanlarıyla çoklu ölçek bağlamı toplar. C2PSA ise kanalların bir kolunda öz-dikkat (self-attention) uygulayarak 13 × 13 = 169 uzamsal konum arasında uzun menzilli ilişki kurar.
+H2: Neck ve Detect (Blok 11–23)
+P: 11 Upsample → 12 Concat(11, 6) → 13 C3k2 → 14 Upsample → 15 Concat(14, 4) → 16 C3k2 (P3) → 17 Conv(s=2) → 18 Concat(17, 13) → 19 C3k2 (P4) → 20 Conv(s=2) → 21 Concat(20, 10) → 22 C3k2 (P5) → 23 Detect([16, 19, 22]).
+CODE: P3     = [B,  64, 52, 52]  # stride  8 -> 2704 konum
+P4     = [B, 128, 26, 26]  # stride 16 ->  676 konum
+P5     = [B, 256, 13, 13]  # stride 32 ->  169 konum
+boxes  = [B,   4,   3549]  # konum basina l, t, r, b kenar mesafesi
+scores = [B,   2,   3549]  # forklift (0) ve person (1) ham logitleri
+top_k  = [B, 300,      6]  # NMS-free cikarim: xyxy, score, class
+P: Anchor-free bu yapıda sabit en-boy oranlı anchor box şablonları yoktur; her ızgara hücresinin merkezi bir referans noktasıdır (anchor point) ve dört kenar mesafesi doğrudan tahmin edilir.
+
+=== PAGE ===
+H1: Katman sayısı ve hesap maliyeti
+TABLE: ARCHITECTURE_SUMMARY
+P: Tablodaki 24 üst seviye blok mimari YAML tanımındaki ana aşamalardır. 261 yaprak (leaf) modül alt bileşeni olmayan Conv2d, BatchNorm, aktivasyon ve havuzlama katmanlarını; 455 toplam modül ise kök ağ ile kapsayıcı blokları ifade eder. 126 adet Conv2d tüm evrişim katmanlarının toplamıdır. Savunmada “kaç katman var?” sorusuna hangi tanımın kastedildiğini belirterek yanıt vermek teknik hakimiyeti gösterir.
+P: THOP profilinde 416 × 416 giriş için 2,518 GFLOPs, 640 × 640 giriş için 6,030 GFLOPs hesaplanır (1 MAC ≈ 2 FLOP kabulüyle). Bu değerler birleştirilmemiş (unfused) eğitim grafiğine aittir; çıkarımda Conv+BN birleştirmesi ve one-to-many dalının devre dışı kalması gerçek işlem sayısını daha da azaltır.
+H2: Çözünürlük ve hesap yükü ilişkisi
+P: 640 ile 416 kenar uzunluklarının oranı 640 / 416 ≈ 1,538, piksel alanlarının oranı ise 1,538² ≈ 2,367’dir. Ölçülen GFLOPs oranı da 6,030 / 2,518 ≈ 2,395 olup evrişim maliyetinin piksel alanıyla doğru orantılı büyüdüğünü doğrular; CPU eğitimi için 416 piksel seçilmesinin temel nedeni budur.
+
+=== PAGE ===
+H1: İki head dalı ve label assignment
+P: YOLO26n eğitimde iki paralel tahmin dalı çalıştırır. One-to-many dalı TaskAlignedAssigner (tal_topk = 10) ile her gerçek nesneye birden çok pozitif ızgara konumu atayarak omurga ve boyun katmanlarına güçlü öğrenme sinyali sağlar. One-to-one dalı ise çıkarımdaki tekil kutu seçimine hazırlanmak üzere daraltılmış atama (önce tal_topk = 7, ardından tal_topk2 = 1) kullanır.
+P: Kurulu Detect başında one-to-one dalına giren özellik haritaları detach edilir; yani bu dalın gradyanları ortak Backbone/Neck ağırlıklarını değiştirmez, yalnızca kendi baş katmanlarını eğitir. E2ELoss içindeki Progressive Loss takvimi, eğitim başında one-to-many kaybına 0,8 ve one-to-one kaybına 0,2 ağırlık verirken epoch ilerledikçe ağırlıkları 0,1 ve 0,9 yönüne kaydırır.
+H2: NMS-free çıkarım (inference)
+P: Değerlendirme ve demo aşamasında yalnızca one-to-one dalı çalışır; kutu kenar mesafeleri koordinata çevrilir, sınıf logitlerine sigmoid uygulanır ve en yüksek skorlu 300 aday [B, 300, 6] tensörü olarak döndürülür. Klasik IoU tabanlı NMS kapalıdır (nms=False); buna karşın düşük güven eşiklerinde aynı nesne çevresinde birden fazla kutu kalması (FP örneğimizde görüldüğü gibi) hâlâ olasıdır.
+
+=== PAGE ===
+H1: CIoU, BCE ve normalize L1
+P: Kurulu Ultralytics 8.4.215 kaynağındaki BboxLoss, v8DetectionLoss ve E2ELoss sınıfları incelenerek üç kayıp terimi doğrulanmıştır. Konfigürasyonda kazanç katsayısının adı dfl = 1,5 olsa da reg_max = 1 seçildiği için üçüncü kayıp terimi normalize L1 mesafe kaybıdır.
+H2: CIoU kutu kaybı (gain = 7,5)
+P: CIoU = IoU − ρ²/c² − αv formülünde ρ tahmin ve gerçek kutu merkezleri arasındaki uzaklık, c her ikisini kapsayan en küçük kutunun köşegeni, v = (4/π²)[arctan(w_gt/h_gt) − arctan(w_p/h_p)]² ise şekil uyumsuzluğudur. Örneğin IoU = 0,60, merkez cezası 0,04 ve oran cezası 0,01 ise CIoU = 0,55 ve ham kutu kaybı 1 − 0,55 = 0,45 olur.
+H2: BCEWithLogitsLoss sınıflandırma kaybı (gain = 0,5)
+P: L = −y ln(p) − (1 − y) ln(1 − p). Hedef y = 1 iken p = 0,8 tahmini L ≈ 0,223 ceza üretirken p = 0,2 tahmini L ≈ 1,609 ceza üretir. Görev-hizalı atamada y ikili 1 yerine IoU ile ölçeklenmiş yumuşak hedef skoru (soft target) alabilir.
+H2: Normalize L1 mesafe kaybı (gain = 1,5)
+P: Dört kenar mesafesinin piksel hataları 4, 8, 0 ve 4 piksel olsun; 416 × 416 girişte ortalama normalize L1 hatası (4 + 8 + 0 + 4) / (4 × 416) ≈ 0,00962 olarak hesaplanır ve hedef skoruyla ağırlıklandırılır.
+
+=== PAGE ===
+H1: Gradient, backpropagation ve optimizer
+P: İleri geçiş (forward pass) kutu ve sınıf tahminlerini üretir, etiket ataması bunları gerçek kutularla eşler ve toplam kayıp zincir kuralıyla (backpropagation) tüm ağırlıklara göre türevlenir. Basit bir skaler örnekte L = (w − 3)² için w = 1 noktasında türev ∂L/∂w = −4’tür; öğrenme oranı η = 0,01 ile tek güncelleme w ← 1 − 0,01 × (−4) = 1,04 verir.
+P: Projede tüm deney kollarında SGD (lr0 = 0,01, lrf = 0,01 doğrusal azalma, momentum = 0,937, weight_decay = 0,0005 ve 3 epoch warm-up) kullanılmıştır. Warm-up ilk adımlarda yeni başlatılan sınıflandırma başının aşırı büyük gradyanlarla ön-eğitimli omurgayı bozmasını engeller.
+TABLE: HYPERPARAMETERS
+P: 416 × 416 çözünürlük, batch 8 ve FP32 (AMP kapalı) seçimi 6 iş parçacıklı CPU ortamında kararlı ve tekrarlanabilir bir eğitim bütçesi sağlar. B kolundaki mosaic dört görüntüyü birleştirdiği için B’nin ham eğitim kaybı A’dan yüksek görünür; bu nedenle modeller train kaybıyla değil validation mAP50–95 ile karşılaştırılır.
+
+=== PAGE ===
+H1: Seed ve tekrarlanabilirlik
+P: Rastgele tohum (seed), Python, NumPy ve PyTorch sözde-rastgele sayı üreteçlerinin başlangıç durumunu belirler. Eğitim sırasında yeni baş katmanının ilk ağırlıklarını, epoch içi örnek sırasını ve stokastik veri artırma parametrelerini kontrol eder. Kesintiden devam eden (resumed) bir koşuda model, optimizer ve EMA ağırlıkları yüklense de RNG akışının kesintisiz koşuyla birebir aynı kalacağı varsayılmamalıdır (A0 koşusu 22. epoch’tan devam etmiştir).
+H2: Eşleştirilmiş örneklem (paired seeds)
+P: Seed 0 için A0 ve B0, seed 1 için A1 ve B1, seed 2 için A2 ve B2 aynı tohum değerini paylaşır. Her tohum içindeki d_s = B_s − A_s farkı başlangıç noktasını sabitleyerek doğrudan veri artırma politikasının etkisini ölçer. İlk yapılan seed-42 çalışması pilot olarak ayrı tutulmuştur.
+H2: Sayısal standart sapma alıştırması
+P: Üç gözlem 0,50, 0,55 ve 0,60 olsun; örneklem ortalaması x̄ = 0,55 ve örneklem standart sapması s = √[((−0,05)² + 0² + 0,05²) / (3 − 1)] = 0,05 bulunur. Gerçek test ölçümlerimiz aşağıdaki tabloda yer almaktadır:
+TABLE: PAIRED_GROUPS
+P: Üç seed aynı 42 test görüntüsünü değerlendirdiğinden standart sapmalar tohumlar arası eğitim varyansını betimler; yeni bir depodaki saha belirsizliği veya istatistiksel anlamlılık testi yerine geçmez.
+
+=== PAGE ===
+H1: IoU, precision, recall, AP ve mAP
+P: [0, 0, 10, 10] ile [5, 0, 15, 10] kutularının kesişim alanı 50, birleşim alanı 150 ve IoU değeri 50/150 = 0,333’tür; IoU ≥ 0,50 kuralında bu tahmin doğru pozitif (TP) sayılmaz. Skor-sıralı eşleştirmede her gerçek kutu en fazla bir tahminle eşleşebilir; aynı nesneye yapılan ikinci tahmin yanlış pozitif (FP) olur.
+P: Bir sınıfta TP = 8, FP = 2 ve FN = 4 ise Precision = 8/10 = 0,80, Recall = 8/12 = 0,667 ve F₁ = 2 × 8 / (2 × 8 + 2 + 4) = 0,727 hesaplanır. Person F₁ = 0,60 ve Forklift F₁ = 0,90 ise Macro F₁ ikisinin ortalaması olan 0,75’tir.
+P: Average Precision (AP) ise tek bir eşik seçmek yerine tüm güven eşikleri boyunca precision–recall eğrisinin altındaki alanı ölçer. AP50 yalnızca IoU = 0,50 sınırını, AP50–95 ise 0,50’den 0,95’e on IoU sınırının ortalamasını alır. Altı koşunun gerçek test sonuçları aşağıdadır:
+TABLE: INDIVIDUAL_TEST
+TABLE: INDIVIDUAL_CLASS_AP
+P: Test mAP50–95 ortalaması OFF için 0,461 ± 0,008, ON için 0,525 ± 0,015 olup tüm seed’lerde ON lehinedir (+0,0427, +0,0620, +0,0878). Tablodaki FPS değerleri yalnızca model.predict süresinin tersidir.
+
+=== PAGE ===
+H1: Threshold ve hata yorumlama
+TABLE: THRESHOLD_COMPARISON
+IMG: results/three_seed/thresholds/validation_thresholds.png | w=465 | cap=Validation kümesi (83 görüntü) üzerinde person eşik taraması; testte yalnız 0,25 ve seçilen 0,12 noktaları ölçülmüştür.
+P: F₂ = 5TP / (5TP + FP + 4FN) ölçütü, kaçırılan insanı (FN) yanlış alarma (FP) göre 4 kat ağır cezalandırır. Validation taraması B1 modeli için person eşiğini 0,12 olarak seçmiş, forklift eşiğini 0,25’te bırakmıştır. Uygulama her sınıfta score > threshold koşulunu işletir.
+P: Test kümesinde 0,25’ten 0,12’ye inildiğinde person TP sayısı 27’den 29’a çıkmış (FN: 17 → 15, Recall: 0,614 → 0,659, F₂: 0,643 → 0,668), buna karşılık FP sayısı 7’den 12’ye yükselmiştir (Precision: 0,794 → 0,707).
+P: Kalan 15 gerçek person kutusunun neden hâlâ FN kaldığını savunmada net açıkla: (1) model nesneyi 0,12’nin de altında skorlamış veya hiç üretememiş olabilir (ağır örtülme/kabin içi), (2) üretilen kutunun IoU örtüşmesi 0,50’nin altında kalmış olabilir veya (3) iç içe iki kişi etiketinden yalnızca biri tekil kutuyla eşleşmiş olabilir.
+
+=== PAGE ===
+H1: OpenCV ve point-in-polygon
+IMG: docs/figures/zone_geometry.png | w=290 | cap=Person kutusunun alt-orta noktası (foot point), görüntü düzleminde ayakların zemine bastığı yaklaşık konumu temsil eder.
+CODE: def in_zone(box, polygon):
+    x1, _, x2, y2 = box
+    return cv2.pointPolygonTest(polygon, (float((x1 + x2) / 2), float(y2)), False) >= 0
+P: Örneğin [190, 48, 245, 176] person kutusunun alt-orta noktası ((190 + 245)/2, 176) = (217,5, 176) koordinatıdır. cv2.pointPolygonTest(..., False) nokta poligonun içindeyse +1, tam kenar/köşe sınırındaysa 0, dışındaysa −1 döndürür; ≥ 0 kuralı hem iç bölgeyi hem sınırı WARNING sayar. V köşeli basit bir poligon ve P tespit edilen kişi için çalışma zamanı maliyeti O(P · V), başlangıçtaki kenar kesişim doğrulaması ise O(V²)’dir.
+H2: Kavramsal ışın kesişimi (ray casting) mantığı
+P: Noktadan sağa yatay bir ışın uzatıldığında poligon kenarlarını tek sayıda kesiyorsa içeride, çift sayıda kesiyorsa dışarıdadır; kenar üzerindeki noktalar sınır koşuluyla ayrıca yakalanır. Uygulamada sayısal kararlılık için doğrudan OpenCV’nin yerleşik fonksiyonu çağrılır.
+H2: İşletim varsayımları
+P: Poligon kamera açısına özeldir; kamera hareket ederse kalibrasyon bozulur. Kişinin belden aşağısı görünmüyorsa kutu tabanı gerçek ayak konumundan yukarıda kalır. Modelin kaçırdığı kişiler yanlış SAFE doğurabileceğinden sistem sertifikasız bir araştırma prototipidir.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 1–8
+P: 1. Sistemin girdisi ve çıktısı nedir? Girdi tek bir görüntü veya video karesidir; model kutu, sınıf ve confidence üretir, OpenCV katmanı ise person ayak noktasından SAFE/WARNING kararı ve görsel arayüzü üretir.
+P: 2. Neden görüntü sınıflandırma yerine nesne tespiti kullandınız? Sınıflandırma yalnızca karede insan var/yok bilgisini verir; tehlike poligonu testi için kişinin piksel koordinatlarına ihtiyaç vardır.
+P: 3. Neden sabit kamera varsayımı yapılıyor? Tehlike poligonu 2B görüntü düzleminde normalize koordinatlarla tanımlıdır; kamera döner veya kayarsa poligon fiziksel zemindeki karşılığını kaybeder.
+P: 4. Neden kutu merkezi yerine alt-orta nokta (bottom-center) seçildi? Perspektif kamerada bir yayanın zeminde bastığı yeri gövde merkezi değil, kutunun alt kenar ortası ((x₁+x₂)/2, y₂) daha doğru temsil eder.
+P: 5. Forklift poligona girdiğinde neden WARNING tetiklenmiyor? Tehlike bölgesi zaten forklift çalışma koridorudur; kural yalnızca bu bölgeye yaya (person) girdiğinde uyarı üretmek üzere tasarlanmıştır (birim testiyle doğrulanmıştır).
+P: 6. Aynı sahnenin fotoğrafları hem train hem test kümesine düşerse ne olur? Veri sızıntısı (data leakage) oluşur ve test mAP değeri gerçek saha genellemesini olduğundan yüksek gösterir.
+P: 7. Temizlenmiş veri kümesinde kaç görüntü ve kutu var? 419 görüntü (294 train, 83 val, 42 test) ve toplam 869 kutu (456 forklift, 413 person) bulunmaktadır.
+P: 8. Test kümesinin boyutu metrikleri nasıl etkiler? Testte 42 görüntü, 43 forklift ve 44 person kutusu vardır; tek bir person kutusu yaklaşık 1/44 ≈ %2,27 recall farkı yaratır.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 9–16
+P: 9. YOLO etiket satırında hangi değerler normalize edilir? Merkez x_c ve genişlik w görüntü genişliğine (W), merkez y_c ve yükseklik h ise görüntü yüksekliğine (H) bölünerek [0, 1] aralığına getirilir.
+P: 10. COCO kutularını YOLO formatına nasıl çevirdiniz? Üst-sol köşeye genişlik ve yüksekliğin yarısını ekleyip kutu merkezini bulduk, ardından dört değeri W ve H ile normalize ettik (0: forklift, 1: person).
+P: 11. Eğitim kümesindeki 1 adet boş etiketli görüntü ne işe yarar? Etiketsiz gerçek arka plan örneği yanlış pozitifleri bastırmaya yardımcı olur; ancak görünür bir nesne unutulmuşsa gürültülü denetim yaratır.
+P: 12. Model ve eşik seçimini neden test kümesinde yapmadınız? Seçim testte yapılırsa test kümesi karar sürecine sızar ve raporlanan test başarımı iyimser (overfitted) hale gelir.
+P: 13. Ön-eğitimli ağırlıkların bütünlüğünü nasıl doğruladınız? Resmî Ultralytics COCO YOLO26n ağırlık dosyasını yayımlanan SHA-256 özetiyle (9b09cc8b...) eğitim öncesinde otomatik karşılaştırdık.
+P: 14. COCO’da forklift sınıfı olmaması transfer öğrenmeyi nasıl etkiler? Omurga genel kenar/şekil özelliklerini taşır ve person sınıfı tanıdık başlar; forklift sınıfı ise yeni baş ağırlıklarıyla hedef veriden öğrenilir.
+P: 15. Rastgele tohum (seed) eğitimde neleri kontrol eder? Yeni baş katmanının ilk ağırlıklarını, veri karıştırma sırasını ve B kolundaki rastgele veri artırma dönüşümlerini belirler.
+P: 16. Eşleştirilmiş (paired) fark istatistiği nasıl hesaplandı? Önce her seed için d_s = B_s − A_s farkı alındı, ardından bu üç farkın ortalaması ve (n−1) paydalı örneklem standart sapması hesaplandı.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 17–24
+P: 17. A (OFF) kolunda boyutlandırma yapılıyor mu? Evet; 416 piksel letterbox ve normalizasyon her iki kolda ortak deterministik ön işlemedir, A’da yalnızca rastgele eğitim artırmaları kapalıdır.
+P: 18. Mosaic veri artırması ne sağlar ve riski nedir? Dört görüntüyü birleştirerek çoklu ölçek ve arka plan zenginliği üretir; ancak aşırı kırpma çok küçük person kutularının görsel detayını azaltabilir.
+P: 19. Yatay çevirme (horizontal flip) kutu etiketini nasıl değiştirir? Normalize yatay merkez x_c yerine 1 − x_c yazılır; dikey merkez y_c ile genişlik ve yükseklik aynı kalır.
+P: 20. HSV renk dönüşümü etiket koordinatlarını değiştirir mi? Hayır; yalnızca piksel renk/parlaklık değerlerini değiştirir, sınırlayıcı kutu koordinatlarına dokunmaz.
+P: 21. 52 × 52, 26 × 26 ve 13 × 13 boyutları nereden gelir? 416 × 416 giriş görüntüsünün sırasıyla stride 8 (P3), stride 16 (P4) ve stride 32 (P5) oranlarında alt örneklenmesinden gelir; toplamı 3.549 noktadır.
+P: 22. PAN-FPN Neck katmanı neden çift yönlü birleştirme yapar? Yukarı örnekleme derin anlamsal bilgiyi ince çözünürlüğe taşır, ardından aşağı örnekleme keskin konum bilgisini büyük nesne ölçeğine geri aktarır.
+P: 23. 24 blok, 261 leaf ve 455 toplam modül sayıları neden farklıdır? 24 mimari YAML aşamasıdır; her aşama çok sayıda alt evrişim, BatchNorm ve aktivasyon (261 yaprak modül, kapsayıcılarla 455) barındırır.
+P: 24. Ağda kaç adet Conv2d katmanı vardır? Standart, depthwise ve 1 × 1 pointwise evrişimlerin tamamı dahil 126 adet torch.nn.Conv2d modülü vardır.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 25–32
+P: 25. Eğitilebilir parametre sayısı kaçtır? İki sınıflı transfer grafiğinde tüm katmanlar açıktır ve 2.534.372 eğitilebilir parametre vardır (80 sınıflı COCO modelinde 2.572.280).
+P: 26. GFLOPs ile FPS arasındaki fark nedir? GFLOPs (416’da 2,518) teorik aritmetik işlem hacmidir; FPS (~42,6) ise bellek erişimi, CPU iş parçacığı ve yazılım yükünü içeren gerçek çalışma hızıdır.
+P: 27. Anchor-free yapı ile anchor-box yapısı nasıl ayrılır? Klasik modeller her hücrede sabit oranlı şablon kutuları ölçekler; YOLO26n her hücre merkezinden dört kenara olan (l, t, r, b) mesafeyi doğrudan tahmin eder.
+P: 28. One-to-one dalı eğitimde omurgayı günceller mi? Hayır; ortak özellik girişi detach edildiği için yalnızca kendi baş ağırlıklarını günceller, omurga gradyanı one-to-many dalından gelir.
+P: 29. Çıkarımda NMS neden kapalı (nms=False)? One-to-one dalı eğitimde her nesneye tekil yüksek skorlu tahmin üretmeye yönlendirildiği için klasik NMS adımı olmadan doğrudan top-k seçimi yapılır.
+P: 30. CIoU kaybı standart IoU kaybına göre ne ekler? Kesişim olmasa bile kutu merkezleri arasındaki uzaklığı ve genişlik/yükseklik en-boy oranı farkını cezalandırarak yakınsamayı hızlandırır.
+P: 31. Sınıflandırmada neden BCEWithLogitsLoss kullanılıyor? Sigmoid ve logaritma işlemlerini tek fonksiyonda birleştirerek uç logit değerlerinde sayısal taşma/kararsızlık riskini önler.
+P: 32. Konfigürasyonda dfl=1,5 yazmasına rağmen neden L1 kaybı raporlanıyor? YOLO26n’de reg_max=1 olduğu için çok kutulu DFL dağılımı oluşmaz; kurulu E2ELoss bu katsayıyı normalize L1 kenar kaybının ağırlığı olarak kullanır.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 33–40
+P: 33. SGD ve momentum birlikte nasıl çalışır? SGD anlık mini-batch gradyanı yönünde adım atarken, 0,937 momentum geçmiş gradyan yönlerini biriktirerek salınımı azaltır.
+P: 34. 3 epoch warm-up neden gereklidir? Rastgele başlatılan yeni 2 sınıflı baş katmanının ilk adımlarda yüksek öğrenme oranıyla ön-eğitimli omurga ağırlıklarını bozmasını önler.
+P: 35. Macro F₁ nasıl hesaplanır? Her sınıfın kendi F₁ skoru ayrı ayrı hesaplanır ve sınıflar arasında eşit ağırlıklı aritmetik ortalaması alınır.
+P: 36. mAP50–95 neden mAP50’den belirgin biçimde düşüktür? mAP50 (B grubunda 0,767) gevşek örtüşmeyi kabul ederken, mAP50–95 (0,525) 0,95’e varan sıkı IoU eşikleriyle kutu kenar hatasını sert cezalandırır.
+P: 37. Değerlendirmede neden conf=0,001 kullanılırken demoda 0,12/0,25 kullanılıyor? AP eğrisinin tam alanını ölçmek için düşük skorlu adaylar tutulur; canlı uygulamada ise görsel gürültü ve yanlış alarmları sınırlamak için sabit çalışma eşiği gerekir.
+P: 38. Person eşiği için F₁ yerine neden F₂ maksimize edildi? F₂ formülünde FN katsayısı 4, FP katsayısı 1’dir; tehlike bölgesindeki insanı kaçırma maliyetini yanlış alarm maliyetinden üstün tutar.
+P: 39. B1 modelinde 0,12 person eşiği testte ne değiştirdi? 0,25 eşiğine göre TP 27’den 29’a çıktı, FN 17’den 15’e indi (F₂: 0,643 → 0,668), buna karşılık FP 7’den 12’ye yükseldi.
+P: 40. Hata matrisinde sınıflar arası karışma var mı? Hayır; B1 test hata matrisinde forklift ile person arasında sıfır karışma vardır, tüm hatalar nesne ile arka plan arasındadır.
+
+=== PAGE ===
+H1: Sözlü savunma • Sorular 41–48
+P: 41. Tablodaki ~42,6 FPS ve demodaki 30,3 FPS tam video hızı mıdır? Hayır; yalnızca model.predict süresinden hesaplanan çıkarım hızıdır, video çözme/kodlama ve OpenCV çizim süresini içermez.
+P: 42. Seed-42 pilot sonuçlarını 3-seed ortalamasına kattınız mı? Hayır; pilot çalışma farklı seed ve patience ayarına sahip olduğu için ayrı klasörde tutulmuş, ana analiz yalnızca seed 0, 1 ve 2 çiftleriyle yapılmıştır.
+P: 43. A0 koşusunun 22. epoch’ta devam ettirilmesi ne anlama gelir? Otomatik kurtarma ağırlık ve optimizer durumunu koruyarak 35 epoch’u tamamlamıştır; ancak RNG akışı kesintisiz koşudan farklılaşabileceği için raporda açıkça kayıtlıdır.
+P: 44. Demo videosundaki 55 WARNING ve 29 SAFE değerleri %100 doğru mu? Videoda yer-gerçeği tehlike etiketi olmadığı için doğruluk oranı ölçülmemiştir; bu sayılar yalnızca 84 karelik arayüz çıktısının durum sayımıdır.
+P: 45. Kişinin ayak noktası tam poligon çizgisi üzerindeyse karar nedir? cv2.pointPolygonTest sınır üzerinde 0 döndürür; kodumuz ≥ 0 koşulu kullandığından sınır teması güvenli tarafta kalarak WARNING üretir.
+P: 46. Poligon doğrulaması hangi hatalı tanımları reddeder? Üçten az köşeli, [0, 1] dışına taşan, sıfır alanlı, tekrarlı köşeli veya kenarları birbiriyle kesişen (self-intersecting) poligonları başlangıçta reddeder.
+P: 47. Person sınıfında 44 kutudan 15 FN kalmasının ana nedeni nedir? Forklift kabininde kısmen örtülen/oturan kişiler, küçük piksel ölçeği ve iç içe geçmiş çoklu kişi etiketleridir.
+P: 48. Veri ve yazılım lisans koşulları nelerdir? Veri kümesi CC BY 4.0 (Mohamed Traore atfıyla), demo videosu U.S. Army kamu malı (Public Domain), proje betikleri MIT ve Ultralytics YOLO26 kodu/ağırlıkları AGPL-3.0 lisanslıdır.
+
+=== PAGE ===
+H1: Kaynaklar ve kod konumları
+P: [1] Ren ve ark. (2015), Faster R-CNN · [2] Liu ve ark. (2016), SSD · [3] Redmon ve ark. (2016), YOLO
+P: [4] Lin ve ark. (2014), Microsoft COCO · [5] Zheng ve ark. (2020), Distance-IoU / CIoU Loss
+P: [6] Wang ve ark. (2024), YOLOv10 · [7] Jocher ve ark. (2026), Ultralytics YOLO26 · [8] Ultralytics v8.4.215
+P: [9] Mohamed Traore, Forklift Dataset v1 (CC BY 4.0) · [10] keremberke Hugging Face COCO arşivleri
+P: [11] Creative Commons CC BY 4.0 · [12] Sgt. David Greeson, U.S. Army eğitim videosu (Public Domain)
+H2: Proje dosya haritası
+P: Veri içe aktarma, temizleme ve SHA-256/pHash denetimi: scripts/import_forklift.py, scripts/curate_forklift.py ve scripts/audit.py.
+P: Mimari inceleme ve eğitim: scripts/inspect_model.py, scripts/train.py, configs/experiments.yaml ve scripts/run_three_seed.sh.
+P: Üç-seed istatistiksel değerlendirme ve F₂ eşik seçimi: scripts/analyze_three_seed.py, scripts/evaluate.py ve scripts/thresholds.py.
+P: Tehlike bölgesi uygulaması, belge üretimi ve kalite kontrolü: src/demo.py, scripts/document_figures.py, scripts/build_documents.py ve scripts/verify_deliverables.py.
+P: Yapay zekâ desteği kodlama, doğrulama ve belge dizgisinde kullanılmıştır. Görev dağılımı kapsamında Sümeyye Aslan - Öğrenci No: 26120205088 (Dataset ve Preprocessing, YOLO26n Model Mimarisi, Transfer Learning ve Eğitim) ve Enes Satıcı - Öğrenci No: 24120205022 (Augmentation ve Deney Analizi, Performans Değerlendirmesi, Danger Zone Algoritması ve Demo) ilgili proje bölümlerinden sorumludur.
+
+=== PAGE ===
+H1: Sunum provası • Slayt 1–5
+P: Slayt 1 (Problem Tanımı ve Ekip) — “İstanbul Medeniyet Üniversitesi Bilgisayar Mühendisliği Derin Öğrenme dersi kapsamında hazırladığımız projede Sümeyye Aslan - Öğrenci No: 26120205088 (Dataset ve Preprocessing, YOLO26n Model Mimarisi, Transfer Learning ve Eğitim) ve Enes Satıcı - Öğrenci No: 24120205022 (Augmentation ve Deney Analizi, Performans Değerlendirmesi, Danger Zone Algoritması ve Demo) ilgili bölümlerden sorumludur. Amacımız sabit depo kamerasında insan ve forkliftleri tespit edip insan kutusunun alt-orta noktasını tehlike poligonuyla karşılaştırarak yaya ihlallerinde uyarı üretmektir.”
+P: Slayt 2 (Veri Kümesi) — “Mohamed Traore’un CC BY 4.0 lisanslı Forklift Dataset v1 arşivini SHA-256 kontrolüyle içe aktardık, pHash denetimiyle 2 oyuncak görüntüsünü çıkardık ve 419 görüntüde 869 kutu (456 forklift, 413 person) elde ettik. 42 görüntülük test setini bayt düzeyinde koruduk.”
+P: Slayt 3 (Literatür) — “Literatürde klasik renk/hareket kurallarından iki aşamalı Faster R-CNN’e, oradan tek aşamalı SSD/YOLO ve çift atamalı NMS-free YOLOv10/YOLO26 mimarilerine geçiş vardır.”
+P: Slayt 4 (Güçlü/Zayıf Yönler) — “Klasik kurallar ışık değişimi ve durağan kişilerde kırılır; iki aşamalı ağlar CPU’da yavaştır. Ayrıca yayınlardaki 80 sınıflı GPU/COCO skorları bizim 2 sınıflı CPU protokolümüzle doğrudan sıralanamaz.”
+P: Slayt 5 (YOLO26n Mimarisi) — “Seçtiğimiz YOLO26n transfer grafiği 24 üst blok, 261 yaprak modül, 455 toplam modül, 126 Conv2d ve 2,53 milyon parametre içerir; 416 girişte 2,518 GFLOPs yükle P3/P4/P5 ölçeklerinde 3.549 noktadan NMS-free tahmin üretir.”
+
+=== PAGE ===
+H1: Sunum provası • Slayt 6–10
+P: Slayt 6 (Eğitim Süreci) — “COCO ağırlıklarından başlayarak CPU üzerinde 35 epoch, batch 8, 416 piksel ve SGD ile CIoU + BCE + normalize L1 kayıplarını optimize ettik. Seed 0, 1 ve 2 ile A (veri artırma kapalı) ve B (HSV, öteleme, ölçek, flip, mosaic açık) koşullarını eşleştirdik.”
+P: Slayt 7 (Nicel Sonuçlar) — “Validation mAP50–95 kazananı 0,5493 ile B1 oldu. Testte veri artırma mAP50–95’i 0,461 ± 0,008’den 0,525 ± 0,015’e (+0,064 ± 0,023) taşıdı ve hız maliyeti yaratmadı (~42,6 FPS).”
+P: Slayt 8 (Person Eşiği ve Hatalar) — “Validation F₂ taramasıyla person eşiğini 0,12 seçtik; testte TP 27’den 29’a çıktı, FN 17’den 15’e indi, FP 7’den 12’ye yükseldi. Hata matrisinde sınıf karışması sıfırdır ancak 44 person kutusundan 15 FN (örtülme/kabin içi) ana sınırlılıktır.”
+P: Slayt 9 (Zone Algoritması) — “OpenCV uygulamamız yalnızca eşiği geçen person kutusunun alt-orta noktasını pointPolygonTest ≥ 0 ile sınar; içeride veya sınırda ise WARNING, aksi halde SAFE gösterir.”
+P: Slayt 10 (Canlı Demo ve Sınırlar) — “7 saniyelik 84 karelik eğitim videosunda arayüz 55 WARNING ve 29 SAFE karesi ile örnek karede 30,3 inference FPS üretmektedir; videoda yer-gerçeği etiketi olmadığından bu sayılar başarı oranı değildir ve kaçırılan tespitler yanlış SAFE üretebilir.”
+H2: Kapanış mesajı
+P: “Özetle katkımız; denetlenmiş veri, eşleştirilmiş 3-seed veri artırma deneyi, sızıntısız validation F₂ eşik seçimi ve şeffaf sınırları tanımlanmış uçtan uca bir OpenCV tehlike bölgesi prototipidir.”
